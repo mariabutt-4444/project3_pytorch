@@ -1,0 +1,13 @@
+{
+  "run_id": "0c30d15c790c46a0b9b3263c89775ef8",
+  "model_uri": "models:/m-a38e8f31ec71498db5d0f826e9a7c3f1",
+  "trial": 29,
+  "best_params": {
+    "n_layers": 3,
+    "hidden_size": 16,
+    "dropout": 0.18239411009687437,
+    "lr": 0.001270409654190958,
+    "batch_size": 16
+  },
+  "best_val_macro_f1": 0.5636134782450175
+}

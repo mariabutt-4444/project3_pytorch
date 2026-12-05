@@ -1,0 +1,80 @@
+{
+  "classes": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "feature_order": [
+    "price",
+    "achievements",
+    "required_age",
+    "release_year",
+    "release_month",
+    "platform_windows",
+    "platform_mac",
+    "platform_linux",
+    "cat_single_player",
+    "cat_multi_player",
+    "genre_Indie",
+    "genre_Action",
+    "genre_Casual",
+    "genre_Adventure",
+    "genre_Simulation",
+    "genre_Strategy",
+    "genre_RPG",
+    "genre_Early Access",
+    "genre_Free to Play",
+    "genre_Racing",
+    "genre_Sports",
+    "genre_Massively Multiplayer"
+  ],
+  "numeric_features": [
+    "price",
+    "achievements",
+    "required_age",
+    "release_year",
+    "release_month"
+  ],
+  "log_features": [
+    "price",
+    "achievements"
+  ],
+  "mean": [
+    1.5639712013092728,
+    1.6515434024831803,
+    0.5133333333333333,
+    2016.3980952380953,
+    6.617142857142857
+  ],
+  "std": [
+    0.849772326872387,
+    1.7415024474180765,
+    2.8851530178671587,
+    2.322067262566276,
+    3.421791709528993
+  ],
+  "genres": [
+    "Indie",
+    "Action",
+    "Casual",
+    "Adventure",
+    "Simulation",
+    "Strategy",
+    "RPG",
+    "Early Access",
+    "Free to Play",
+    "Racing",
+    "Sports",
+    "Massively Multiplayer"
+  ],
+  "year_min": 2005,
+  "year_max": 2019,
+  "valid_ages": [
+    0,
+    3,
+    7,
+    12,
+    16,
+    18
+  ]
+}
