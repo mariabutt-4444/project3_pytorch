@@ -179,3 +179,13 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# MLflow local tracking store & artifacts (reproducible locally; never commit)
+mlruns/
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+
+# Stale frontend backups
+backup_public/
+frontend-backup-*/

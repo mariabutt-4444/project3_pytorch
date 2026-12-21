@@ -19,17 +19,37 @@ from sklearn.metrics import (
     recall_score,
 )
 
-# Relative paths from project3_pytorch/ root
-TRAIN_SPLIT_PATH = Path("data/splits/train.npz")
-VAL_SPLIT_PATH = Path("data/splits/val.npz")
-TEST_SPLIT_PATH = Path("data/splits/test.npz")
-PREPROCESS_PATH = Path("artifacts/preprocess.json")
-BEST_TRIAL_PATH = Path("artifacts/best_trial.json")
-METRICS_PATH = Path("artifacts/metrics.json")
-WEIGHTS_PATH = Path("artifacts/model_weights.npz")
+# Paths resolved relative to the project root so scripts work from any CWD.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+TRAIN_SPLIT_PATH = PROJECT_ROOT / "data" / "splits" / "train.npz"
+VAL_SPLIT_PATH = PROJECT_ROOT / "data" / "splits" / "val.npz"
+TEST_SPLIT_PATH = PROJECT_ROOT / "data" / "splits" / "test.npz"
+PREPROCESS_PATH = PROJECT_ROOT / "artifacts" / "preprocess.json"
+BEST_TRIAL_PATH = PROJECT_ROOT / "artifacts" / "best_trial.json"
+METRICS_PATH = PROJECT_ROOT / "artifacts" / "metrics.json"
+WEIGHTS_PATH = PROJECT_ROOT / "artifacts" / "model_weights.npz"
+MLFLOW_DB_PATH = PROJECT_ROOT / "mlflow.db"
+MLFLOW_ARTIFACTS_DIR = PROJECT_ROOT / "mlruns"
 
-MLFLOW_TRACKING_URI = "sqlite:///mlflow.db"
+MLFLOW_TRACKING_URI = f"sqlite:///{MLFLOW_DB_PATH.as_posix()}"
 CLASSES = ["Low", "Medium", "High"]
+
+
+# Load the winning PyTorch model from MLflow, falling back to local mlruns/ artifacts if relocated.
+def load_best_model(model_uri):
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    try:
+        return mlflow.pytorch.load_model(model_uri)
+    except Exception as exc:
+        model_id = model_uri.rstrip("/").split("/")[-1]
+        candidates = list(MLFLOW_ARTIFACTS_DIR.glob(f"*/models/{model_id}/artifacts/data/*.pt2"))
+        if not candidates:
+            raise RuntimeError(
+                f"Could not load model '{model_uri}' from MLflow ({exc}) "
+                f"and no local .pt2 fallback was found under {MLFLOW_ARTIFACTS_DIR}."
+            ) from exc
+        print(f"MLflow load failed ({type(exc).__name__}); loading local export: {candidates[0]}")
+        return torch.export.load(str(candidates[0])).module()
 
 
 # Compute accuracy, macro metrics, per-class metrics, and 3x3 confusion matrix.
@@ -109,9 +129,8 @@ def main():
     with BEST_TRIAL_PATH.open("r", encoding="utf-8") as f:
         best_trial = json.load(f)
 
-    # Load best PyTorch model from MLflow and evaluate on test once.
-    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-    model = mlflow.pytorch.load_model(best_trial["model_uri"])
+    # Load best PyTorch model from MLflow (or local relative mlruns/ fallback) and evaluate on test once.
+    model = load_best_model(best_trial["model_uri"])
     try:
         model.eval()
     except NotImplementedError:

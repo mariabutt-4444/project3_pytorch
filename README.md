@@ -38,7 +38,7 @@ project3_pytorch/
   requirements-train.txt       # Pinned local training dependencies
   vercel.json                  # Includes artifacts/** in api/*.py functions
   .vercelignore                # Excludes data/, training/, mlruns/, mlflow.db, .venv/, __pycache__/
-  .gitignore                   # Ignores .env, .venv/, __pycache__/, mlruns/, mlflow.db
+  .gitignore                   # Ignores .env, .venv/, __pycache__/, mlruns/, mlflow.db*, stale backups
 ```
 
 ---
@@ -58,18 +58,30 @@ pip install -r requirements-train.txt
 
 ---
 
-## Exact Run Order
+## Exact Run Order (Reproducing Training From Scratch)
 
-Run all commands from the `project3_pytorch/` root directory:
+Run all commands from the `project3_pytorch/` root directory. Because `mlflow.db` and `mlruns/` are intentionally gitignored (they store local SQLite tracking state and model binaries), start clean when reproducing on a new machine:
 
 ```powershell
+# 1. Remove any stale local MLflow database/artifacts from a previous machine or MLflow version
+Remove-Item -Recurse -Force mlruns, mlflow.db, mlflow.db-shm, mlflow.db-wal -ErrorAction SilentlyContinue
+
+# 2. Prepare deterministic splits and train-only preprocessor (seed=42)
 python training/prepare_data.py
+
+# 3. Run 30 Optuna trials and log to relative sqlite:///mlflow.db + ./mlruns
 python training/train_optuna.py
+
+# 4. Evaluate once on test.npz, export artifacts/model_weights.npz, and check PyTorch-vs-NumPy parity
 python training/evaluate.py
+
+# 5. Serve the dashboard and /api/* locally
 python local_server.py
 ```
 
 Then open [http://localhost:8000](http://localhost:8000) in your browser.
+
+> **Portability note:** `train_optuna.py` uses relative MLflow URIs (`sqlite:///mlflow.db` and `./mlruns`) so tracking state stays local to your machine. Pre-exported `artifacts/` are committed so the web app and API run immediately without retraining or needing MLflow installed.
 
 ---
 

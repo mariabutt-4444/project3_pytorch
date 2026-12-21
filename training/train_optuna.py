@@ -16,12 +16,16 @@ from torch.utils.data import DataLoader
 
 from model import MLP, SteamDataset, set_seed
 
-# Relative paths from project3_pytorch/ root
-TRAIN_SPLIT_PATH = Path("data/splits/train.npz")
-VAL_SPLIT_PATH = Path("data/splits/val.npz")
-BEST_TRIAL_PATH = Path("artifacts/best_trial.json")
+# Paths resolved relative to the project root so scripts work from any CWD.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+TRAIN_SPLIT_PATH = PROJECT_ROOT / "data" / "splits" / "train.npz"
+VAL_SPLIT_PATH = PROJECT_ROOT / "data" / "splits" / "val.npz"
+BEST_TRIAL_PATH = PROJECT_ROOT / "artifacts" / "best_trial.json"
+MLFLOW_DB_PATH = PROJECT_ROOT / "mlflow.db"
+MLFLOW_ARTIFACTS_DIR = PROJECT_ROOT / "mlruns"
 
-MLFLOW_TRACKING_URI = "sqlite:///mlflow.db"
+MLFLOW_TRACKING_URI = f"sqlite:///{MLFLOW_DB_PATH.as_posix()}"
+MLFLOW_ARTIFACT_LOCATION = "./mlruns"
 EXPERIMENT_NAME = "steam-popularity-pytorch"
 REGISTRY_MODEL_NAME = "steam-popularity-mlp"
 N_TRIALS = 30
@@ -195,6 +199,10 @@ def main():
     print(f"Class weights (Low, Medium, High): {class_weights.tolist()}")
 
     mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    client = MlflowClient(tracking_uri=MLFLOW_TRACKING_URI)
+    if client.get_experiment_by_name(EXPERIMENT_NAME) is None:
+        # Use a relative artifact root so mlflow.db stays portable across machines.
+        client.create_experiment(EXPERIMENT_NAME, artifact_location=MLFLOW_ARTIFACT_LOCATION)
     mlflow.set_experiment(EXPERIMENT_NAME)
 
     sampler = optuna.samplers.TPESampler(seed=SEED)
@@ -209,7 +217,6 @@ def main():
     best_model_uri = best_trial.user_attrs["model_uri"]
 
     # Tag the winning run and register its model in the MLflow Model Registry.
-    client = MlflowClient(tracking_uri=MLFLOW_TRACKING_URI)
     client.set_tag(best_run_id, "best", "true")
     mlflow.register_model(best_model_uri, REGISTRY_MODEL_NAME)
 
