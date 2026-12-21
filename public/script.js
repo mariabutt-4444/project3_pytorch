@@ -36,6 +36,27 @@ let ringAnimationId = null;
 const sessionHistory = [];
 const endpointSources = new Map();
 
+function updateFooterSummary() {
+  const footerEl = document.getElementById("footer-years");
+  if (!footerEl) {
+    return;
+  }
+  const totalGames = cachedMetrics
+    ? (
+        cachedMetrics.split_sizes.train +
+        cachedMetrics.split_sizes.val +
+        cachedMetrics.split_sizes.test
+      ).toLocaleString()
+    : null;
+  if (totalGames && cachedOptions) {
+    footerEl.textContent = `Trained on ${totalGames} Steam games released ${cachedOptions.year_min} to ${cachedOptions.year_max}.`;
+  } else if (totalGames) {
+    footerEl.textContent = `Trained on ${totalGames} Steam games.`;
+  } else if (cachedOptions) {
+    footerEl.textContent = `Steam games released ${cachedOptions.year_min} to ${cachedOptions.year_max}.`;
+  }
+}
+
 // ==================== WEB AUDIO API ENGINE (BGM + SFX) ====================
 const audioEngine = (() => {
   let ctx = null;
@@ -463,8 +484,7 @@ async function loadOptions() {
     });
 
     document.getElementById("kpi-year-range").textContent = `Release years: ${options.year_min}–${options.year_max}`;
-    document.getElementById("footer-years").textContent =
-      `Trained on 1,500 Steam games released ${options.year_min} to ${options.year_max}.`;
+    updateFooterSummary();
   } catch (err) {
     diagEl.textContent = `Error: ${err.message}`;
     throw err;
@@ -501,12 +521,17 @@ function renderOverview(metrics) {
   const totalGames = metrics.split_sizes.train + metrics.split_sizes.val + metrics.split_sizes.test;
 
   document.getElementById("kpi-accuracy").textContent = `${(mlp.accuracy * 100).toFixed(1)}%`;
+  document.getElementById("kpi-test-summary").textContent =
+    `Evaluated once on ${metrics.split_sizes.test.toLocaleString()} held-out games`;
   document.getElementById("kpi-macro-f1").textContent = formatScore(mlp.macro_f1);
   document.getElementById("kpi-val-f1").textContent = `Val Macro-F1: ${formatScore(metrics.best_val_macro_f1)}`;
   document.getElementById("kpi-dataset-size").textContent = totalGames.toLocaleString();
   document.getElementById("kpi-split-summary").textContent =
     `${metrics.split_sizes.train} train / ${metrics.split_sizes.val} val / ${metrics.split_sizes.test} test`;
+  document.getElementById("overview-train-badge").textContent =
+    `${metrics.split_sizes.train.toLocaleString()} Train Rows`;
   document.getElementById("overview-run-id").textContent = `Run: ${metrics.best_run_id.slice(0, 8)}...`;
+  updateFooterSummary();
 
   // Performance Comparison bars
   const perfContainer = document.getElementById("overview-perf-chart");
@@ -749,7 +774,7 @@ function renderPrediction(result, payload) {
     tier: result.tier,
     display: info.display,
     confidence: `${(result.confidence * 100).toFixed(1)}%`,
-    summary: `$${payload.price.toFixed(2)} · ${payload.genres.slice(0, 2).join(", ")}`,
+    summary: `£${payload.price.toFixed(2)} · ${payload.genres.slice(0, 2).join(", ")}`,
   });
   if (sessionHistory.length > 5) {
     sessionHistory.pop();
@@ -846,7 +871,9 @@ function showGalleryPlaceholder(img) {
 }
 
 function setupGalleryPlaceholders() {
+  // Attach error handlers inside JS (never inline onerror) for any optional gallery <img> elements.
   document.querySelectorAll(".gallery-item img").forEach((img) => {
+    img.addEventListener("error", () => showGalleryPlaceholder(img), { once: true });
     if (img.complete && img.naturalWidth === 0) {
       showGalleryPlaceholder(img);
     }
