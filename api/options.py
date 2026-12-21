@@ -11,7 +11,7 @@ with open(os.path.join(ARTIFACTS_DIR, "preprocess.json"), "r", encoding="utf-8")
     _PREPROCESS = json.load(_f)
 
 OPTIONS = {
-    "genres": _PREPROCESS["genres"],
+    "genres": list(_PREPROCESS["genres"]) + ["Other"],
     "year_min": _PREPROCESS["year_min"],
     "year_max": _PREPROCESS["year_max"],
     "valid_ages": _PREPROCESS["valid_ages"],

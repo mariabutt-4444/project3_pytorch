@@ -16,6 +16,8 @@ with open(os.path.join(ARTIFACTS_DIR, "preprocess.json"), "r", encoding="utf-8")
 _WEIGHTS_NPZ = np.load(os.path.join(ARTIFACTS_DIR, "model_weights.npz"))
 WEIGHTS = {key: _WEIGHTS_NPZ[key] for key in _WEIGHTS_NPZ.files}
 
+MAX_BODY_BYTES = 16 * 1024  # 16 KB cap to prevent oversized payloads
+
 REQUIRED_FIELDS = [
     "price",
     "achievements",
@@ -29,6 +31,7 @@ REQUIRED_FIELDS = [
     "single_player",
     "multi_player",
 ]
+ALLOWED_FIELDS = set(REQUIRED_FIELDS)
 
 
 # Check whether a value is a real int/float (explicitly rejecting booleans and NaN/Inf).
@@ -48,6 +51,10 @@ def validate_payload(payload):
     if not isinstance(payload, dict):
         return None, "Request body must be a JSON object."
 
+    unknown_fields = sorted(set(payload.keys()) - ALLOWED_FIELDS)
+    if unknown_fields:
+        return None, f"Unknown field(s): {', '.join(unknown_fields)}."
+
     for field in REQUIRED_FIELDS:
         if field not in payload:
             return None, f"Missing required field: '{field}'."
@@ -57,8 +64,8 @@ def validate_payload(payload):
         return None, "'price' must be a number between 0 and 500."
 
     achievements = payload["achievements"]
-    if not is_real_number(achievements) or float(achievements) < 0 or float(achievements) > 10000:
-        return None, "'achievements' must be a number between 0 and 10000."
+    if not is_real_int(achievements) or achievements < 0 or achievements > 10000:
+        return None, "'achievements' must be an integer between 0 and 10000."
 
     required_age = payload["required_age"]
     if not is_real_int(required_age) or required_age not in PREPROCESS["valid_ages"]:
@@ -85,10 +92,14 @@ def validate_payload(payload):
     if not isinstance(genres, list) or len(genres) == 0:
         return None, "'genres' must be a non-empty list of strings."
 
-    known_genres = set(PREPROCESS["genres"])
+    known_genres = set(PREPROCESS["genres"]) | {"Other"}
+    seen_genres = set()
     for g in genres:
         if not isinstance(g, str) or g not in known_genres:
             return None, f"Unknown genre: '{g}'."
+        if g in seen_genres:
+            return None, f"Duplicate genre: '{g}'."
+        seen_genres.add(g)
 
     return payload, None
 
@@ -171,6 +182,24 @@ def predict_from_body(raw_body):
     }
 
 
+# Safely parse Content-Length and enforce MAX_BODY_BYTES before reading from the socket.
+def read_request_body(headers, rfile, max_bytes=MAX_BODY_BYTES):
+    raw_len = headers.get("Content-Length")
+    if raw_len is None or str(raw_len).strip() == "":
+        return b"", None
+    try:
+        content_length = int(str(raw_len).strip())
+    except ValueError:
+        return None, (400, {"error": "Invalid Content-Length header."})
+    if content_length < 0:
+        return None, (400, {"error": "Invalid Content-Length header."})
+    if content_length > max_bytes:
+        return None, (413, {"error": f"Request body too large (max {max_bytes} bytes)."})
+    if content_length == 0:
+        return b"", None
+    return rfile.read(content_length), None
+
+
 # Vercel HTTP handler class for /api/predict.
 class handler(BaseHTTPRequestHandler):
     # Send a JSON HTTP response with the given status code.
@@ -188,7 +217,10 @@ class handler(BaseHTTPRequestHandler):
 
     # Read JSON body and return prediction or validation error.
     def do_POST(self):
-        content_length = int(self.headers.get("Content-Length", 0))
-        raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+        raw_body, err_resp = read_request_body(self.headers, self.rfile)
+        if err_resp is not None:
+            status_code, response = err_resp
+            self._send_json(status_code, response)
+            return
         status_code, response = predict_from_body(raw_body)
         self._send_json(status_code, response)

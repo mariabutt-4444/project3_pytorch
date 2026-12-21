@@ -5,9 +5,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from api.health import get_health
 from api.metrics import get_metrics
 from api.options import get_options
-from api.predict import predict_from_body
+from api.predict import predict_from_body, read_request_body
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -29,9 +30,13 @@ class LocalAppHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    # Handle GET requests for /api/metrics, /api/options, or static assets.
+    # Handle GET requests for /api/health, /api/metrics, /api/options, or static assets.
     def do_GET(self):
         path = urlparse(self.path).path
+        if path == "/api/health":
+            status_code, data = get_health()
+            self._send_json(status_code, data)
+            return
         if path == "/api/metrics":
             status_code, data = get_metrics()
             self._send_json(status_code, data)
@@ -49,8 +54,11 @@ class LocalAppHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         if path == "/api/predict":
-            content_length = int(self.headers.get("Content-Length", 0))
-            raw_body = self.rfile.read(content_length) if content_length > 0 else b""
+            raw_body, err_resp = read_request_body(self.headers, self.rfile)
+            if err_resp is not None:
+                status_code, data = err_resp
+                self._send_json(status_code, data)
+                return
             status_code, data = predict_from_body(raw_body)
             self._send_json(status_code, data)
             return
