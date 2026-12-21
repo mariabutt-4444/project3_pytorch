@@ -175,7 +175,7 @@
             <article class="glass-card kpi-card">
               <span class="kpi-label">PyTorch MLP Test Macro-F1</span>
               <strong id="kpi-macro-f1" class="kpi-value accent-cyan">--</strong>
-              <span id="kpi-val-f1" class="kpi-sub">Val Macro-F1: --</span>
+              <span id="kpi-val-f1" class="kpi-sub">95% CI: -- · Val: --</span>
             </article>
 
             <article class="glass-card kpi-card">
@@ -191,12 +191,16 @@
             </article>
           </div>
 
+          <div class="limitations-banner" role="note" aria-label="Model limitations">
+            <strong>Scope &amp; Limitations:</strong> Predictions reflect <em>historical cumulative SteamSpy ownership as of 2019</em> (not future launch potential) and are <strong>strongly driven by release year</strong> (older titles had more time to accumulate owners). On this 225-game test split, Macro-F1 has a wide 95% confidence interval and overlaps with classical baselines (<code>Val Macro-F1: 0.5636</code>); a majority-class dummy already hits ~69% accuracy.
+          </div>
+
           <div class="overview-grid">
             <article class="glass-card">
               <div class="card-head">
                 <div>
                   <h2>Test Performance Comparison</h2>
-                  <p class="card-sub">Real held-out test scores from <code>/api/metrics</code></p>
+                  <p class="card-sub">Held-out test scores vs baselines (note: small-split CIs overlap)</p>
                 </div>
                 <span class="badge-real">Live Artifact</span>
               </div>
@@ -244,6 +248,9 @@
 
         <!-- ==================== TAB 2: GAME PREDICTOR ==================== -->
         <section id="tab-predictor" class="tab-panel" role="tabpanel" hidden>
+          <div class="limitations-banner" role="note" aria-label="Predictor limitations">
+            <strong>Dataset Bias Notice:</strong> This model was trained on a 2019 SteamSpy snapshot (2005–2019). <code>release_year</code> is the strongest single feature: newer years skew heavily toward <em>Low</em> because they had less time on Steam by 2019. Treat outputs as historical pattern estimates, not commercial forecasts.
+          </div>
           <div class="predictor-grid">
             <article class="glass-card predict-card">
               <div class="card-head">
@@ -450,7 +457,7 @@
               <div class="card-head">
                 <div>
                   <h2>Model Comparison (Test Split)</h2>
-                  <p class="card-sub">225 held-out games; highest Macro-F1 highlighted</p>
+                  <p id="lab-comparison-sub" class="card-sub">225 held-out games · Test Macro-F1 shown with 95% bootstrap CI (overlapping CIs)</p>
                 </div>
               </div>
               <div class="table-wrap">
@@ -459,7 +466,7 @@
                     <tr>
                       <th scope="col">Model</th>
                       <th scope="col">Accuracy</th>
-                      <th scope="col">Macro-F1</th>
+                      <th scope="col">Macro-F1 (95% CI)</th>
                       <th scope="col">Macro Prec</th>
                       <th scope="col">Macro Rec</th>
                     </tr>
@@ -500,10 +507,62 @@
                 <button type="button" class="seg-btn is-active" data-model-key="pytorch_mlp">PyTorch MLP</button>
                 <button type="button" class="seg-btn" data-model-key="logistic_regression">Logistic Reg</button>
                 <button type="button" class="seg-btn" data-model-key="random_forest">Random Forest</button>
+                <button type="button" class="seg-btn" data-model-key="dummy_majority">Dummy</button>
               </div>
             </div>
             <div id="per-class-grid" class="per-class-grid"></div>
           </article>
+
+          <div class="overview-grid">
+            <article class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2>Release Year Ablation (LR Balanced)</h2>
+                  <p class="card-sub">Shows how strongly <code>release_year</code> drives predictions via 2019 exposure bias</p>
+                </div>
+                <span class="badge-preview">Confounding Check</span>
+              </div>
+              <div class="table-wrap">
+                <table class="metrics-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Feature Set</th>
+                      <th scope="col">Val Macro-F1</th>
+                      <th scope="col">Test Macro-F1</th>
+                      <th scope="col">Test Acc</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ablation-tbody">
+                    <tr><td colspan="4" class="loading-cell">Loading ablation...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2>5-Fold CV Stability (Train + Val)</h2>
+                  <p class="card-sub">1,275 games · Mean Macro-F1 ± SD (95% CI) for classical baselines</p>
+                </div>
+                <span class="badge-real">5-Fold CV</span>
+              </div>
+              <div class="table-wrap">
+                <table class="metrics-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Baseline</th>
+                      <th scope="col">CV Macro-F1</th>
+                      <th scope="col">95% CI</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cv-tbody">
+                    <tr><td colspan="3" class="loading-cell">Loading CV...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
         </section>
 
         <!-- ==================== TAB 4: EXPERIMENTS ==================== -->

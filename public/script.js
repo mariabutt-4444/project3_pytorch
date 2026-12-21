@@ -19,6 +19,13 @@ const MODEL_LABELS = {
   pytorch_mlp: "PyTorch MLP",
   logistic_regression: "Logistic Regression",
   random_forest: "Random Forest",
+  dummy_majority: "Dummy (Majority Class)",
+};
+
+const ABLATION_LABELS = {
+  only_release_year: "Only release_year (1 feature)",
+  without_release_year: "Without release_year (21 features)",
+  all_22_features: "All 22 features",
 };
 
 const TAB_TITLES = {
@@ -524,7 +531,10 @@ function renderOverview(metrics) {
   document.getElementById("kpi-test-summary").textContent =
     `Evaluated once on ${metrics.split_sizes.test.toLocaleString()} held-out games`;
   document.getElementById("kpi-macro-f1").textContent = formatScore(mlp.macro_f1);
-  document.getElementById("kpi-val-f1").textContent = `Val Macro-F1: ${formatScore(metrics.best_val_macro_f1)}`;
+  const mlpCi = mlp.bootstrap_95ci?.macro_f1_ci95;
+  document.getElementById("kpi-val-f1").textContent = mlpCi
+    ? `95% CI [${mlpCi[0].toFixed(3)}, ${mlpCi[1].toFixed(3)}] · Val: ${formatScore(metrics.best_val_macro_f1)}`
+    : `Val Macro-F1: ${formatScore(metrics.best_val_macro_f1)}`;
   document.getElementById("kpi-dataset-size").textContent = totalGames.toLocaleString();
   document.getElementById("kpi-split-summary").textContent =
     `${metrics.split_sizes.train} train / ${metrics.split_sizes.val} val / ${metrics.split_sizes.test} test`;
@@ -645,10 +655,14 @@ function renderModelLab(metrics) {
     if (isBest) {
       tr.className = "best-row";
     }
+    const ci = m.bootstrap_95ci?.macro_f1_ci95;
+    const f1Text = ci
+      ? `${formatScore(m.macro_f1)} <small class="card-sub">[${ci[0].toFixed(3)}, ${ci[1].toFixed(3)}]</small>`
+      : formatScore(m.macro_f1);
     tr.innerHTML = `
       <td>${MODEL_LABELS[key] || key}</td>
       <td class="mono-val">${formatScore(m.accuracy)}</td>
-      <td class="mono-val ${isBest ? "best-f1-cell" : ""}">${formatScore(m.macro_f1)}</td>
+      <td class="mono-val ${isBest ? "best-f1-cell" : ""}">${f1Text}</td>
       <td class="mono-val">${formatScore(m.macro_precision)}</td>
       <td class="mono-val">${formatScore(m.macro_recall)}</td>
     `;
@@ -657,6 +671,39 @@ function renderModelLab(metrics) {
 
   renderConfusionMatrix(metrics.classes, metrics.models.pytorch_mlp.confusion_matrix);
   renderPerClassBreakdown("pytorch_mlp");
+  renderAblationAndCv(metrics);
+}
+
+function renderAblationAndCv(metrics) {
+  const abBody = document.getElementById("ablation-tbody");
+  if (abBody && metrics.release_year_ablation) {
+    abBody.innerHTML = "";
+    Object.entries(metrics.release_year_ablation).forEach(([key, row]) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${ABLATION_LABELS[key] || key}</td>
+        <td class="mono-val">${formatScore(row.val_macro_f1)}</td>
+        <td class="mono-val accent-cyan">${formatScore(row.test_macro_f1)}</td>
+        <td class="mono-val">${(row.test_accuracy * 100).toFixed(1)}%</td>
+      `;
+      abBody.appendChild(tr);
+    });
+  }
+
+  const cvBody = document.getElementById("cv-tbody");
+  if (cvBody && metrics.cv_5fold_train_val) {
+    cvBody.innerHTML = "";
+    Object.entries(metrics.cv_5fold_train_val).forEach(([key, row]) => {
+      const tr = document.createElement("tr");
+      const ci = row.macro_f1_ci95;
+      tr.innerHTML = `
+        <td>${MODEL_LABELS[key] || key}</td>
+        <td class="mono-val">${row.macro_f1_mean.toFixed(4)} ± ${row.macro_f1_std.toFixed(4)}</td>
+        <td class="mono-val">[${ci[0].toFixed(3)}, ${ci[1].toFixed(3)}]</td>
+      `;
+      cvBody.appendChild(tr);
+    });
+  }
 }
 
 function renderPerClassBreakdown(modelKey) {

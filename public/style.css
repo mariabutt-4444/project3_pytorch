@@ -594,6 +594,24 @@ body.reduce-motion *::after {
   .hero-visual { right: -100px; opacity: 0.22; }
 }
 
+.limitations-banner {
+  padding: 0.85rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fef3c7;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.limitations-banner strong {
+  color: #fde68a;
+}
+
+.limitations-banner code {
+  color: var(--neon-cyan-bright);
+}
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
