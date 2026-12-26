@@ -3,7 +3,7 @@
 :root {
   --bg-black: #04060e;
   --bg-navy: #080c1a;
-  --bg-panel: rgba(12, 18, 38, 0.72);
+  --bg-panel: rgba(12, 18, 38, 0.78);
   --bg-panel-hover: rgba(20, 28, 56, 0.85);
   --border-subtle: rgba(139, 92, 246, 0.24);
   --border-cyan: rgba(34, 211, 238, 0.35);
@@ -11,11 +11,11 @@
   --neon-purple: #a855f7;
   --neon-cyan: #06b6d4;
   --neon-cyan-bright: #22d3ee;
-  --neon-pink: #ec4899;
+  --neon-pink: #f472b6;
   --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-lavender: #c4b5fd;
-  --radius-card: 16px;
+  --text-muted: #a1b0c8;
+  --text-lavender: #cdbffd;
+  --radius-card: 14px;
   --sidebar-width: 256px;
 }
 
