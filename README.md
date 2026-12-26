@@ -104,6 +104,26 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000). You can optionally save scr
 
 ---
 
+## Testing & CI
+
+Run the test suite locally from the `project3_pytorch/` root directory (only `numpy` and `pytest` are required for the core suite):
+
+```powershell
+python -m pip install -r requirements.txt pytest
+python -m pytest -v
+```
+
+> **Note:** On Windows, if your `.venv` is activated, `pytest -v` also works directly. `test_pytorch_export_parity_when_local_mlruns_present` is automatically skipped when `torch` or the gitignored `mlruns/*.pt2` export is absent.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every `push` and `pull_request` to `main` using Python 3.12 and Node.js 20, and checks:
+
+1. **Dependency install**: `pip install -r requirements.txt pytest`
+2. **Python syntax**: `python -m py_compile local_server.py api/*.py training/*.py tests/*.py`
+3. **Frontend JS syntax**: `node --check public/script.js`
+4. **Tests**: `pytest -v` (`tests/test_api.py` and `tests/test_data_and_parity.py`)
+
+---
+
 ## Deploying to Vercel
 
 1. Commit `artifacts/` (`preprocess.json`, `model_weights.npz`, `metrics.json`, `best_trial.json`) to Git so Vercel can bundle them into `api/*.py` via `vercel.json`.
