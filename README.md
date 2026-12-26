@@ -124,6 +124,29 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every `push` and `pull_reque
 
 ---
 
+## API Endpoints
+
+All four endpoints are served both on Vercel (`api/*.py`) and locally via `local_server.py`:
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Verifies loaded artifacts and weight matrix shapes (`200 ok`, or `503 error`). |
+| `GET` | `/api/options` | Returns allowed `genres` (top-12 from train + `"Other"`), `year_min`/`year_max` (`2005`–`2019`), and `valid_ages` (`[0, 3, 7, 12, 16, 18]`). |
+| `GET` | `/api/metrics` | Returns `artifacts/metrics.json` (4 models including `dummy_majority`, 5-fold CV, bootstrap 95% CIs, and `release_year` ablation). |
+| `POST` | `/api/predict` | Runs strict JSON validation and NumPy-only MLP inference; returns `tier`, `tier_index`, `confidence`, and `probabilities`. |
+
+Validation rules on `POST /api/predict`: exact allowed fields only (no unknown/missing keys), `price` finite number `0–500`, `achievements` integer `0–10000`, `required_age` in `valid_ages`, `release_year` integer `year_min–year_max`, `release_month` integer `1–12`, booleans for platform/mode flags (at least one platform `true`), non-empty deduplicated `genres` list from allowed options (`"Other"` supported), booleans rejected as numbers, invalid/negative `Content-Length` returns `400`, and payloads over `16 KB` return `413`.
+
+Example request:
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/predict `
+  -H "Content-Type: application/json" `
+  -d '{"price":9.99,"achievements":20,"required_age":0,"release_year":2019,"release_month":6,"genres":["Indie","Action"],"windows":true,"mac":false,"linux":false,"single_player":true,"multi_player":false}'
+```
+
+---
+
 ## Deploying to Vercel
 
 1. Commit `artifacts/` (`preprocess.json`, `model_weights.npz`, `metrics.json`, `best_trial.json`) to Git so Vercel can bundle them into `api/*.py` via `vercel.json`.
