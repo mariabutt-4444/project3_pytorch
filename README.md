@@ -22,12 +22,19 @@ project3_pytorch/
   artifacts/
     preprocess.json            # Feature order, train means/stds, top-12 genres, year range, valid ages
     best_trial.json            # Winning Optuna trial metadata and MLflow URI
-    metrics.json               # Test metrics and confusion matrices for all 3 models
+    metrics.json               # Test metrics and confusion matrices for all 4 models (incl. Dummy baseline), CV, CIs, and ablation
     model_weights.npz          # Pure NumPy weights/biases exported from the winning PyTorch MLP
   api/
+    health.py                  # GET /api/health (artifact readiness and shape check)
     predict.py                 # POST /api/predict (NumPy-only forward pass + strict validation)
     metrics.py                 # GET /api/metrics
     options.py                 # GET /api/options
+  tests/
+    test_api.py                # API endpoint, validation, and body-limit tests
+    test_data_and_parity.py    # Split integrity, train-only scaling, and parity tests
+  .github/
+    workflows/
+      ci.yml                   # GitHub Actions CI (py_compile, JS syntax, pytest)
   public/
     index.html                 # Deep Space Nebula frontend
     style.css                  # Responsive frosted-glass styling & CSS stars
